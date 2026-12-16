@@ -1900,3 +1900,45 @@ body:has(.journey-card.sheet-open) .back-btn {
 body:has(.journey-card.sheet-dragging) .back-btn {
     transition: opacity 0.12s ease;
 }
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   CLEAN SCREEN -- everything off but the render.
+
+   For filming and presenting: the card keeps playing, keeps pausing and
+   keeps scrubbing, and nothing is drawn over the signal. Entered with
+   ?clean=1 or a long press on the card -- see the block above
+   startJourneyScrollFeed() in journey_page.html for why it needs both.
+
+   display:none, NOT opacity:0. Two reasons, and the first is the one
+   that matters:
+
+     The pause glyph is driven by a CSS ANIMATION with fill-mode
+     forwards, and an animation beats a normal declaration in the
+     cascade however specific the selector is. `opacity: 0` here would
+     simply lose to .paused's playback-in, and the only way to win would
+     be !important. display is not in those keyframes, so a plain
+     declaration takes it unopposed.
+
+     And a control that is hidden but still hit-testable is the bug this
+     app has chased more than once. display:none removes it from hit
+     testing as well as from the paint, so there is no invisible target
+     left behind.
+
+   THE SHEET PEEK STAYS. It is one line of text at the very bottom
+   naming the stage, and in a recording that is the only thing telling a
+   viewer which card they are looking at while you talk over it. Hiding
+   the controls is the point; hiding the subject is not.
+
+   The dev HUD stays too, so ?dev=1&clean=1 is a usable combination --
+   which is the whole reason the HUD is worth keeping.
+   ───────────────────────────────────────────────────────────────────── */
+body.clean .stage-rail,
+body.clean .stage-bar,
+body.clean .back-btn,
+body.clean .card-chip-slot,
+body.clean .scrub-bar,
+body.clean .ghint,
+body.clean .playback-flash {
+    display: none;
+}
