@@ -1858,6 +1858,12 @@ html, body {
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
+    /* ADDED with the clean-screen gesture. This is an <a href>, so a long
+       press here pops iOS's link-preview sheet -- which is correct
+       behaviour for a link on a web page and wrong for a control in a
+       feed. The card got the same opt-out; this button is page chrome
+       and sits outside it, so it cannot inherit. */
+    -webkit-touch-callout: none;
 }
 
 .back-btn svg {
@@ -1933,6 +1939,37 @@ body:has(.journey-card.sheet-dragging) .back-btn {
    The dev HUD stays too, so ?dev=1&clean=1 is a usable combination --
    which is the whole reason the HUD is worth keeping.
    ───────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────
+   THE CARD OPTS OUT OF iOS'S OWN LONG PRESS.
+
+   The rail buttons have carried -webkit-touch-callout:none since the
+   flaky-tap fix; the CARD never did, because nothing used to long-press
+   it. Clean screen does, and a long press on a surface without this
+   starts a text selection and pops the callout bar -- over the top of
+   the gesture, not instead of it.
+
+   NOT FIXABLE IN JS. The selection is the user agent's default for the
+   gesture and it is decided before any pointerdown listener can object;
+   there is no event to preventDefault. It is a CSS opt-out or nothing.
+
+   INHERITED, so one rule covers the chip and everything else inside the
+   card -- both of these properties inherit, which is why the chip's own
+   block never needed them. .back-btn is a SIBLING of #feed rather than a
+   descendant of a card, so it is handled separately below.
+
+   SELECTION IS NOT RE-ENABLED ON THE SHEET PROSE, and that is a choice
+   rather than an oversight: the sheet is a drag surface, and selectable
+   text inside a drag surface is the same class of conflict being fixed
+   here -- a slow drag would grab a word instead of moving the panel. If
+   copyable descriptions are ever wanted, one rule on .stage-description
+   at (0,2,0) brings it back for that element alone.
+   ───────────────────────────────────────────────────────────────────── */
+.journey-card {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
 body.clean .stage-rail,
 body.clean .stage-bar,
 body.clean .back-btn,
