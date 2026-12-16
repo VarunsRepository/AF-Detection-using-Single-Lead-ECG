@@ -329,20 +329,46 @@
        drop shadow reads cleanly over both a bright trace and a black
        background, and a plate would sit on top of the render.
        ------------------------------------------------------------------ */
+    /* ── MOVED OFF THE TRACE: TOP-CENTRE, 34px ───────────────────────
+       It was 76px dead centre, which put it ON the signal -- the one
+       thing the card exists to show, and the thing you are pointing at
+       while narrating. The glyph was never the problem; its address was.
+
+       PERSISTENCE IS KEPT. The argument above still holds -- a stopped
+       sweep is indistinguishable from a frozen card, so the affordance
+       has to outlast the tap -- and once the mark is out of the way it
+       costs nothing to leave it there. Moving it is what made keeping it
+       affordable.
+
+       TOP-CENTRE is the only free corridor: the dots are a 3px bar at
+       the very top, the back arrow owns top-left, the rail owns the
+       right edge. Bottom has the peek, the chip slot and the rail all
+       competing.
+
+       CENTRED WITH margin-left, NOT translateX. Both animations below
+       drive `transform`, and a transform in a keyframe replaces the
+       whole property -- a translateX(-50%) here would be dropped the
+       moment .paused ran, and the glyph would jump half its width to
+       the right. The old block centred with margin for the same reason;
+       this keeps that and only changes the axis. */
     .playback-flash {
         position: absolute;
-        top: 50%; left: 50%;
-        width: 76px; height: 76px;
-        margin: -38px 0 0 -38px;
+        /* Below the story dots: they sit at 12px + inset with a 3px bar. */
+        top: calc(26px + env(safe-area-inset-top));
+        left: 50%;
+        width: 34px; height: 34px;
+        margin-left: -17px;
         display: flex; align-items: center; justify-content: center;
         pointer-events: none;
         z-index: 45;
         opacity: 0;
     }
     .playback-flash svg {
-        width: 72px; height: 72px;
+        width: 34px; height: 34px;
         fill: rgba(255, 255, 255, 0.92);
-        filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.75));
+        /* Tighter shadow than the 76px version: a 10px blur under a 34px
+           mark reads as a smudge rather than a separation. */
+        filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.85));
     }
     /* Paused: appear, then hold. */
     .playback-flash.paused {
@@ -497,45 +523,28 @@
         .feed-end .dot { animation: none; }
     }
 
-    /* ── PLAY / PAUSE FLASH ──────────────────────────────────────────
-       A brief centre-screen confirmation that a tap registered.
+    /* ── THE SECOND .playback-flash BLOCK WAS HERE, AND IT WAS WINNING
+       ────────────────────────────────────────────────────────────────
+       This inline <style> declared .playback-flash TWICE. The surviving
+       block above is the current design -- 76px, no plate, "PAUSED stays
+       / RESUMED fades". This one was the superseded design: a 78px dark
+       circle with backdrop-filter, animated through a .show class.
 
-       WHY IT IS NEEDED: with the progress bar reduced to story dots,
-       pausing has almost no visible effect -- the sweep simply stops,
-       which is indistinguishable from the animation having finished or
-       the card having frozen. Some acknowledgement of the tap is the
-       difference between "paused" and "broken".
+       Equal specificity, so the base rules went to SOURCE ORDER and this
+       one won; the state rules (.paused, .playing) are (0,2,0) and kept
+       applying from above. What actually rendered was neither design: a
+       78px blurred circle containing a 34px glyph, with the newer
+       block's animations driving it.
 
-       It is deliberately BRIEF and non-interactive: pointer-events none,
-       so it can never swallow the next tap, and gone in under a second
-       so it does not become furniture.
-       ------------------------------------------------------------------ */
-    .playback-flash {
-        position: absolute;
-        top: 50%; left: 50%;
-        width: 78px; height: 78px;
-        margin: -39px 0 0 -39px;
-        border-radius: 50%;
-        background: rgba(0, 0, 0, 0.55);
-        backdrop-filter: blur(2px);
-        display: flex; align-items: center; justify-content: center;
-        pointer-events: none;
-        z-index: 45;
-        opacity: 0;
-    }
-    .playback-flash svg { width: 34px; height: 34px; fill: #e8f4f8; }
-    /* Restarting the animation needs the class removed and re-added with
-       a reflow between -- see the JS. */
-    .playback-flash.show { animation: playback-pop 0.72s ease-out forwards; }
-    @keyframes playback-pop {
-        0%   { opacity: 0;    transform: scale(0.72); }
-        18%  { opacity: 0.95; transform: scale(1); }
-        60%  { opacity: 0.9;  transform: scale(1); }
-        100% { opacity: 0;    transform: scale(1.28); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .playback-flash.show { animation: playback-pop 0.72s steps(2) forwards; }
-    }
+       DEAD, AND CHECKED BEFORE DELETING: flashPlayback() adds only
+       .paused or .playing. Nothing adds .show, and playback-pop was
+       referenced by nothing else -- so this block contributed a plate
+       and a size and nothing operational.
+
+       Third sighting of this exact pattern in this codebase, after
+       .rail-btn (x3) and .more-from (x3). A duplicate declaration does
+       not merge, it shadows. */
+
 
     /* Brief text confirmation for share/copy. Sits above the text
        overlay, non-interactive, and gone in a second. */
@@ -728,25 +737,6 @@
     .stage-rail[data-zone="top"] { top: 60px; bottom: auto; }
     .stage-rail[data-zone="center"] { top: 50%; bottom: auto; transform: translateY(-50%); }
     .stage-rail[data-zone="bottom"] { bottom: 100px; top: auto; }
-
-    /* ── SPLASH CREDIT ───────────────────────────────────────────────
-       Authors' names pinned to the bottom of the boot splash, in the
-       "from Meta" position. Absolute so it stays out of the centred
-       bar/label stack. Names use the loading bar's gradient; each
-       <strong> is its own line so a long name never wraps mid-name. */
-    .boot-credit {
-        position: absolute; left: 0; right: 0;
-        bottom: calc(28px + env(safe-area-inset-bottom));
-        text-align: center; font-size: 11px;
-        letter-spacing: 0.14em; text-transform: lowercase; color: #7a6e8a;
-    }
-    .boot-credit strong {
-        display: block; margin-top: 4px;
-        font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
-        text-transform: none;
-        background: linear-gradient(90deg, #ff2e88, #ff6ec7 45%, #21d4fd);
-        -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
 </style>
 
 
@@ -778,12 +768,6 @@
     <div id="boot-splash" role="status" aria-live="polite">
         <div class="boot-bar"><span></span></div>
         <div class="boot-sub" id="boot-sub">loading</div>
-        <div class="boot-credit">
-            built by
-            <strong>Varun Nim</strong>
-            <strong>Antonio Bautista Santos-Olmo</strong>
-            <strong>Ife Smith</strong>
-        </div>
     </div>
 
     <!-- Hidden 120Hz unlock element -- see CSS above -->
@@ -1355,6 +1339,97 @@
         // journey starting, the splash would otherwise cover the page
         // for ever -- a hidden error is worse than a visible broken feed.
         setTimeout(() => globalThis.__bootSplash?.dismiss(true), 12000);
+
+        // ── CLEAN SCREEN ────────────────────────────────────────────
+        // Hides every control so the card can be filmed or presented with
+        // nothing but the render on screen. See `body.clean` in
+        // shorts_feed.css for what goes.
+        //
+        // TWO WAYS IN, because one is not enough:
+        //
+        //   ?clean=1      Safari, desktop, and a shareable clean link.
+        //   long-press    the installed PWA, which launches from the
+        //                 manifest's start_url and HAS NO URL BAR -- so a
+        //                 query parameter is unreachable there. On iOS a
+        //                 standalone PWA also gets its own storage
+        //                 container, so setting it in Safari would not
+        //                 carry across either.
+        //
+        // WHY A LONG PRESS AND NOT A BUTTON OR A TAP:
+        //   a rail button costs a slot, and the rail is already six tall
+        //   on some journeys. A tap is taken -- it pauses. A double tap
+        //   is a pause followed by a resume. A long press is the one
+        //   gesture on the card still free, and it is the same shape as
+        //   hold-to-slow-down on Speed: cancels on movement, acts on
+        //   release.
+        //
+        // NOT PERSISTED, deliberately. An accidental long press must not
+        // leave somebody's app permanently without controls -- another
+        // long press restores them, and so does a reload.
+        (function () {
+            const feed = document.getElementById("feed");
+            if (!feed) return;
+
+            const HOLD_MS  = 600;   // longer than Speed's 420: this one is
+                                    // undiscoverable, so a stray hold
+                                    // must not trip it
+            const MOVE_TOL = 10;    // px, in either axis
+
+            if (new URLSearchParams(location.search).get("clean") === "1") {
+                document.body.classList.add("clean");
+            }
+
+            // Controls are EXEMPT. The rail lives inside the card, so
+            // without this a 600ms hold on the Speed button would slow the
+            // sweep AND blank the screen -- one gesture, two features,
+            // which is how a hidden mode becomes a bug report.
+            const EXEMPT = ".rail-btn, .back-btn, .more-from, .scrub-bar,"
+                         + " .segment, .stage-sheet";
+
+            let timer = null, sx = 0, sy = 0, fired = false;
+            const cancel = () => {
+                if (timer) { clearTimeout(timer); timer = null; }
+            };
+
+            // CAPTURE PHASE, and nothing is prevented here: these run
+            // before the card's own pointer handlers and must leave the
+            // scrub and the centre tap completely untouched.
+            feed.addEventListener("pointerdown", e => {
+                fired = false;
+                cancel();
+                if (e.target.closest && e.target.closest(EXEMPT)) return;
+                sx = e.clientX; sy = e.clientY;
+                timer = setTimeout(() => {
+                    timer = null;
+                    fired = true;
+                    document.body.classList.toggle("clean");
+                }, HOLD_MS);
+            }, true);
+
+            feed.addEventListener("pointermove", e => {
+                if (!timer) return;
+                if (Math.abs(e.clientX - sx) > MOVE_TOL
+                 || Math.abs(e.clientY - sy) > MOVE_TOL) cancel();
+            }, true);
+
+            feed.addEventListener("pointerup", cancel, true);
+            feed.addEventListener("pointercancel", () => {
+                cancel(); fired = false;
+            }, true);
+
+            // ONE click swallowed, and only the one that ended the hold.
+            // A long press still finishes with pointerup, which the
+            // browser turns into a click -- so without this, entering
+            // clean mode would also pause the card, and leaving it would
+            // resume. The flag is cleared whether or not a click arrives,
+            // so it can never swallow an unrelated tap later.
+            feed.addEventListener("click", e => {
+                if (!fired) return;
+                fired = false;
+                e.stopPropagation();
+                e.preventDefault();
+            }, true);
+        })();
 
         startJourneyScrollFeed({
             apiEndpoint: "{{ journey_api_endpoint }}",
