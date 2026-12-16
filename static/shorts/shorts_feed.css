@@ -1979,3 +1979,41 @@ body.clean .ghint,
 body.clean .playback-flash {
     display: none;
 }
+
+/* ── AND THE SHEET GOES, WHICH ALSO HANDS BACK 38px OF RENDER ─────────
+   The peek was kept in the first version of clean mode so a viewer could
+   see which stage was on screen. Wrong call, for a reason that only
+   shows once you are actually recording: you are NARRATING. The title is
+   already being said out loud, so on screen it is a duplicate costing
+   real estate.
+
+   NOT display:none, and this is the better mechanism rather than a
+   milder one. The sheet is positioned by
+   translateY(calc(100% - var(--sheet-peek))), so zeroing the peek slides
+   it fully off by the route it already travels -- and the element keeps
+   real dimensions, so nothing sheet.js measures reads back as zero or
+   NaN. display:none on a panel whose own script measures its handle is
+   how you get a sheet that never comes back.
+
+   THE PADDING IS THE POINT. The centre zone reserves
+   calc(var(--sheet-peek) + 18px) for the peek, so hiding the sheet
+   without zeroing the variable would leave ~56px of dead space with the
+   trace refusing to grow into it. One variable moves both.
+
+   !important BECAUSE sheet.js REWRITES IT INLINE. See the note at
+   "Held for exactly one frame while --sheet-peek is rewritten" above --
+   an inline custom property beats a stylesheet rule on specificity, and
+   !important is the only thing that outranks it.
+
+   The transform is forced too, rather than left to the peek alone:
+   entering clean mode while the sheet is already OPEN would otherwise
+   leave it open, since the open state drives the transform directly.
+   Forcing it here means clean mode does not have to know anything about
+   sheet.js's state machine. */
+body.clean .journey-card {
+    --sheet-peek: 0px !important;
+}
+body.clean .stage-sheet {
+    transform: translateY(100%) !important;
+    pointer-events: none;
+}
