@@ -1340,6 +1340,7 @@
             const el   = document.getElementById("boot-splash");
             const sub  = document.getElementById("boot-sub");
             let   done = false;
+            let   tmpl = null;   // the splash, kept for reshow()
             return {
                 // step() is kept as a no-op hook rather than removed:
                 // call sites in data_registry and journey_interpreter
@@ -1358,11 +1359,27 @@
                         return;
                     }
                     done = true;
+                    // CLONED BEFORE IT GOES, so a navigation can put it
+                    // back. Cloned rather than rebuilt in JS because the
+                    // splash carries the credit names, and a second copy
+                    // of those in a script is a second place to forget to
+                    // update -- which is exactly how they went missing
+                    // for four commits. The markup stays the only source.
+                    //
+                    // Taken BEFORE .done is added, so the clone is in its
+                    // visible state and does not need the class stripped.
+                    tmpl = el.cloneNode(true);
                     el.classList.add("done");
                     // Removed rather than left hidden: it sits at
                     // z-index 9999 over the feed, and a stale overlay
                     // that swallows taps would be worse than no splash.
                     setTimeout(() => el.remove(), 600);
+                },
+                // Put it back for a page-to-page hop. See the navigation
+                // block below for why this is needed at all.
+                reshow() {
+                    if (!tmpl || document.getElementById("boot-splash")) return;
+                    document.body.appendChild(tmpl.cloneNode(true));
                 },
             };
         })();
@@ -1371,6 +1388,84 @@
         // journey starting, the splash would otherwise cover the page
         // for ever -- a hidden error is worse than a visible broken feed.
         setTimeout(() => globalThis.__bootSplash?.dismiss(true), 12000);
+
+        // ── A SPLASH WHEN LEAVING, NOT JUST WHEN ARRIVING ───────────
+        // Tapping "More from X" used to do nothing visible for the whole
+        // round trip. Not a bug in the splash: a structural consequence
+        // of the chip being a plain <a href> doing a full page
+        // navigation. The browser leaves the OLD page on screen until
+        // the new document parses, and #boot-splash lives in the
+        // document being navigated TO -- so it cannot possibly paint
+        // before the thing it is meant to cover has arrived.
+        //
+        // The fix is to show it on the page being LEFT. It then stays up
+        // until that document is torn down, and the destination raises
+        // its own identical splash -- so the handover is invisible and
+        // the wait is covered end to end.
+        //
+        // DELEGATED AT THE DOCUMENT, IN CAPTURE PHASE, and both halves
+        // of that matter. Delegated, so a link added later is covered
+        // without wiring; the noscript index already has dozens. Capture,
+        // because the chip calls stopPropagation() in its own handler --
+        // it has to, or the card would navigate AND skip a stage -- so a
+        // bubble-phase listener on document would never see a chip click
+        // at all, which is the one link this was built for.
+        //
+        // THE DECISION IS DEFERRED BY A TICK. Capture runs before every
+        // other handler, so defaultPrevented is still false here and says
+        // nothing. A setTimeout(0) lands after the whole dispatch, when
+        // it is accurate -- which is what keeps the splash off a
+        // long-press (clean mode swallows that click) and off the back
+        // arrow (it preventDefaults and calls history.back()).
+        (function () {
+            // Long enough that a cached hop does not strobe, short enough
+            // to read as a response to the tap. Set it to 0 for always-on
+            // feedback at the cost of a flash on fast navigations.
+            const SHOW_AFTER_MS = 90;
+            let timer = null;
+
+            function navigates(a) {
+                if (!a || !a.getAttribute("href")) return false;
+                if (a.target && a.target !== "_self") return false;
+                if (a.hasAttribute("download")) return false;
+                let u;
+                try { u = new URL(a.href, location.href); }
+                catch (e) { return false; }
+                if (u.origin !== location.origin) return false;
+                // Same document, different hash: nothing to wait for.
+                if (u.pathname === location.pathname
+                 && u.search === location.search) return false;
+                return true;
+            }
+
+            document.addEventListener("click", e => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey
+                 || e.shiftKey || e.altKey) return;
+                const a = e.target.closest && e.target.closest("a[href]");
+                if (!navigates(a)) return;
+                setTimeout(() => {
+                    if (e.defaultPrevented) return;
+                    clearTimeout(timer);
+                    timer = setTimeout(
+                        () => globalThis.__bootSplash?.reshow(), SHOW_AFTER_MS);
+                }, 0);
+            }, true);
+
+            // THE TRAP THIS CLOSES: the back button restores this page
+            // from the back/forward cache with the DOM exactly as it was
+            // left -- splash included. Without this, navigating away and
+            // coming back leaves a dead overlay at z-index 9999 covering
+            // the feed and swallowing every tap, with nothing to dismiss
+            // it because the arriving-splash path never runs on a bfcache
+            // restore.
+            addEventListener("pageshow", e => {
+                clearTimeout(timer);
+                if (e.persisted) {
+                    document.getElementById("boot-splash")?.remove();
+                }
+            });
+            addEventListener("pagehide", () => clearTimeout(timer));
+        })();
 
         // ── CLEAN SCREEN ────────────────────────────────────────────
         // Hides every control so the card can be filmed or presented with
