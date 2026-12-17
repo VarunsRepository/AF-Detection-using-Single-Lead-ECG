@@ -221,7 +221,7 @@ async function startJourneyScrollFeed({ apiEndpoint, journeyJson, shortsBatch,
 
         const titleEl = document.createElement("h2");
         titleEl.className   = "stage-title";
-        titleEl.textContent = "Loading...";
+        titleEl.textContent = "";
 
         // NO CLICK LISTENER HERE ANY MORE.
         //
