@@ -320,16 +320,33 @@ html, body {
     height: 62vh;
 }
 
+/* The YouTube-style placeholder, sitting on the hook stage_engine.js
+   already manages: .loading goes on before the DSP await and comes off
+   after it, so this cannot outlive the wait it describes.
+
+   THE SWEEP ANIMATES transform, NOT background-position. The thing being
+   waited for is a DSP pass on the main thread, so a shimmer driven by
+   anything the main thread owns would freeze for exactly the period it
+   exists to cover. transform is composited off-thread and keeps moving.
+   Same reasoning as the boot bar in journey_page.html. */
+.chart-frame.loading {
+    background: rgba(255, 255, 255, 0.035);
+    border-radius: 10px;
+    overflow: hidden;
+}
 .chart-frame.loading::after {
-    content: "loading signal…";
+    content: "";
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 0.75rem;
-    color: var(--text-dim);
+    background: linear-gradient(90deg,
+        transparent, rgba(255, 255, 255, 0.07) 50%, transparent);
+    transform: translateX(-100%);
+    animation: skeleton-sweep 1.3s ease-in-out infinite;
+}
+@keyframes skeleton-sweep { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .chart-frame.loading::after { animation: none; }
 }
 
 /* ---------------------------------------------------------------------
